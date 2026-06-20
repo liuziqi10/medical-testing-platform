@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>我的预约 - 医疗预约挂号系统</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Microsoft YaHei', sans-serif; background: #f0f4f8; color: #333; }
+        .header { background: linear-gradient(135deg, #2c7a7b, #285e61); color: white;
+                  padding: 25px 0; text-align: center; }
+        .nav { text-align: center; margin: 20px 0; }
+        .nav a { display: inline-block; padding: 10px 25px; margin: 0 10px;
+                 background: white; color: #2c7a7b; text-decoration: none;
+                 border: 2px solid #2c7a7b; border-radius: 25px; font-weight: bold; }
+        .nav a:hover, .nav a.active { background: #2c7a7b; color: white; }
+        .container { max-width: 900px; margin: 0 auto; padding: 0 20px; }
+        table { width: 100%; background: white; border-radius: 12px; overflow: hidden;
+                box-shadow: 0 2px 12px rgba(0,0,0,0.06); border-collapse: collapse; }
+        th { background: #2c7a7b; color: white; padding: 14px 15px; text-align: left;
+             font-size: 14px; }
+        td { padding: 14px 15px; border-bottom: 1px solid #edf2f7; font-size: 14px; }
+        tr:last-child td { border-bottom: none; }
+        tr:hover td { background: #f7fafc; }
+        .status-badge { display: inline-block; padding: 4px 12px; border-radius: 12px;
+                        font-size: 13px; font-weight: bold; }
+        .status-active { background: #c6f6d5; color: #22543d; }
+        .status-cancelled { background: #fed7d7; color: #742a2a; }
+        .btn-cancel { padding: 6px 15px; background: #e53e3e; color: white; border: none;
+                      border-radius: 5px; cursor: pointer; font-size: 13px; }
+        .btn-cancel:hover { background: #c53030; }
+        .btn-cancel:disabled { background: #a0aec0; cursor: not-allowed; }
+        .empty-state { text-align: center; padding: 60px 20px; color: #a0aec0; }
+        .empty-state .icon { font-size: 60px; margin-bottom: 15px; }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>在线医疗预约挂号</h1>
+    </div>
+
+    <div class="nav">
+        <a href="/">医生列表</a>
+        <a href="/my-appointments" class="active">我的预约</a>
+    </div>
+
+    <div class="container">
+        {% if appointments %}
+        <table>
+            <thead>
+                <tr>
+                    <th>预约编号</th>
+                    <th>患者姓名</th>
+                    <th>手机号</th>
+                    <th>医生</th>
+                    <th>科室</th>
+                    <th>预约日期</th>
+                    <th>状态</th>
+                    <th>操作</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for appt in appointments %}
+                <tr id="row-{{ appt.id }}">
+                    <td>#{{ appt.id }}</td>
+                    <td>{{ appt.patient_name }}</td>
+                    <td>{{ appt.patient_phone }}</td>
+                    <td>{{ appt.doctor_name }}</td>
+                    <td>{{ appt.department }}</td>
+                    <td>{{ appt.appointment_date }}</td>
+                    <td>
+                        <span class="status-badge {% if appt.status == '已预约' %}status-active{% else %}status-cancelled{% endif %}">
+                            {{ appt.status }}
+                        </span>
+                    </td>
+                    <td>
+                        {% if appt.status == '已预约' %}
+                        <button class="btn-cancel" onclick="cancelAppointment({{ appt.id }})">
+                            取消预约
+                        </button>
+                        {% else %}
+                        -
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        {% else %}
+        <div class="empty-state">
+            <div class="icon">📋</div>
+            <p>暂无预约记录</p>
+            <p style="margin-top:10px;"><a href="/" style="color:#2c7a7b;">去挂号 &rarr;</a></p>
+        </div>
+        {% endif %}
+    </div>
+
+    <script>
+        async function cancelAppointment(id) {
+            if (!confirm('确定要取消该预约吗？此操作不可撤销。')) return;
+
+            try {
+                const response = await fetch('/api/appointments/' + id, { method: 'DELETE' });
+                const result = await response.json();
+
+                if (response.ok) {
+                    alert('取消成功！');
+                    location.reload();
+                } else {
+                    alert('取消失败：' + (result.error || '未知错误'));
+                }
+            } catch (err) {
+                alert('网络错误，请稍后重试');
+            }
+        }
+    </script>
+</body>
+</html>

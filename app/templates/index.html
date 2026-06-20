@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>医疗预约挂号系统</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Microsoft YaHei', sans-serif; background: #f0f4f8; color: #333; }
+        .header { background: linear-gradient(135deg, #2c7a7b, #285e61); color: white;
+                  padding: 25px 0; text-align: center; }
+        .header h1 { font-size: 28px; margin-bottom: 5px; }
+        .header p { font-size: 14px; opacity: 0.85; }
+        .nav { text-align: center; margin: 20px 0; }
+        .nav a { display: inline-block; padding: 10px 25px; margin: 0 10px;
+                 background: white; color: #2c7a7b; text-decoration: none;
+                 border: 2px solid #2c7a7b; border-radius: 25px; font-weight: bold;
+                 transition: all 0.3s; }
+        .nav a:hover, .nav a.active { background: #2c7a7b; color: white; }
+        .container { max-width: 900px; margin: 0 auto; padding: 0 20px; }
+        .doctor-card { background: white; border-radius: 12px; padding: 25px 30px;
+                       margin-bottom: 18px; box-shadow: 0 2px 12px rgba(0,0,0,0.06);
+                       display: flex; justify-content: space-between; align-items: center;
+                       transition: transform 0.2s; }
+        .doctor-card:hover { transform: translateY(-2px); box-shadow: 0 4px 20px rgba(0,0,0,0.1); }
+        .doctor-info h3 { font-size: 20px; color: #1a202c; margin-bottom: 6px; }
+        .doctor-info .dept { color: #2c7a7b; font-weight: bold; font-size: 15px; }
+        .doctor-info .title { color: #718096; font-size: 14px; margin-top: 4px; }
+        .doctor-fee { font-size: 22px; color: #e53e3e; font-weight: bold; }
+        .doctor-fee span { font-size: 14px; color: #a0aec0; font-weight: normal; }
+        .btn-register { display: inline-block; padding: 12px 28px;
+                        background: #2c7a7b; color: white; text-decoration: none;
+                        border-radius: 25px; font-weight: bold; font-size: 15px;
+                        transition: background 0.3s; }
+        .btn-register:hover { background: #234e52; }
+        .empty-state { text-align: center; padding: 60px 20px; color: #a0aec0; }
+        .empty-state .icon { font-size: 60px; margin-bottom: 15px; }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>在线医疗预约挂号</h1>
+        <p>选择您需要的科室和医生，快速预约挂号</p>
+    </div>
+
+    <div class="nav">
+        <a href="/" class="active">医生列表</a>
+        <a href="/my-appointments">我的预约</a>
+    </div>
+
+    <div class="container">
+        {% if doctors %}
+            {% for doctor in doctors %}
+            <div class="doctor-card">
+                <div class="doctor-info">
+                    <h3>{{ doctor.name }} <small style="color:#718096;font-weight:normal;">医生</small></h3>
+                    <p class="dept">{{ doctor.department }}</p>
+                    <p class="title">{{ doctor.title }}</p>
+                </div>
+                <div style="text-align:right;">
+                    <div class="doctor-fee">&yen;{{ "%.2f"|format(doctor.fee) }} <span>/次</span></div>
+                    <a href="/register/{{ doctor.id }}" class="btn-register" style="margin-top:10px;">
+                        立即挂号
+                    </a>
+                </div>
+            </div>
+            {% endfor %}
+        {% else %}
+            <div class="empty-state">
+                <div class="icon">👨‍⚕️</div>
+                <p>暂无医生信息</p>
+            </div>
+        {% endif %}
+    </div>
+</body>
+</html>

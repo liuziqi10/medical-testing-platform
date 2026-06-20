@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>预约挂号 - {{ doctor.name }}</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Microsoft YaHei', sans-serif; background: #f0f4f8; color: #333; }
+        .header { background: linear-gradient(135deg, #2c7a7b, #285e61); color: white;
+                  padding: 25px 0; text-align: center; }
+        .container { max-width: 600px; margin: 30px auto; padding: 0 20px; }
+        .card { background: white; border-radius: 12px; padding: 30px;
+                box-shadow: 0 2px 12px rgba(0,0,0,0.06); }
+        .doctor-brief { background: #edf2f7; border-radius: 8px; padding: 15px 20px;
+                        margin-bottom: 25px; }
+        .doctor-brief h3 { color: #1a202c; margin-bottom: 5px; }
+        .doctor-brief p { color: #718096; font-size: 14px; }
+        .form-group { margin-bottom: 20px; }
+        .form-group label { display: block; margin-bottom: 6px; font-weight: bold;
+                            color: #4a5568; font-size: 14px; }
+        .form-group label .required { color: #e53e3e; }
+        .form-group input, .form-group select { width: 100%; padding: 12px 15px;
+            border: 2px solid #e2e8f0; border-radius: 8px; font-size: 15px;
+            transition: border-color 0.3s; }
+        .form-group input:focus, .form-group select:focus { outline: none;
+            border-color: #2c7a7b; }
+        .form-group .error-msg { color: #e53e3e; font-size: 13px; margin-top: 4px; display: none; }
+        .form-group.error input { border-color: #e53e3e; }
+        .form-group.error .error-msg { display: block; }
+        .btn-submit { width: 100%; padding: 14px; background: #2c7a7b; color: white;
+                      border: none; border-radius: 8px; font-size: 17px; font-weight: bold;
+                      cursor: pointer; transition: background 0.3s; }
+        .btn-submit:hover { background: #234e52; }
+        .btn-back { display: inline-block; margin-bottom: 20px; color: #2c7a7b;
+                    text-decoration: none; font-size: 14px; }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>预约挂号</h1>
+    </div>
+
+    <div class="container">
+        <a href="/" class="btn-back">&larr; 返回医生列表</a>
+        <div class="card">
+            <div class="doctor-brief">
+                <h3>{{ doctor.name }} 医生</h3>
+                <p>{{ doctor.department }} · {{ doctor.title }} · 挂号费 &yen;{{ "%.2f"|format(doctor.fee) }}</p>
+            </div>
+
+            <form id="registerForm">
+                <div class="form-group">
+                    <label for="patient_name"><span class="required">*</span> 患者姓名</label>
+                    <input type="text" id="patient_name" name="patient_name"
+                           placeholder="请输入您的真实姓名" maxlength="20" required>
+                    <span class="error-msg">请输入姓名（不超过20个字符）</span>
+                </div>
+
+                <div class="form-group">
+                    <label for="patient_phone"><span class="required">*</span> 手机号码</label>
+                    <input type="tel" id="patient_phone" name="patient_phone"
+                           placeholder="请输入11位手机号码" maxlength="11" required>
+                    <span class="error-msg">请输入正确的11位手机号码</span>
+                </div>
+
+                <div class="form-group">
+                    <label for="appointment_date"><span class="required">*</span> 预约日期</label>
+                    <input type="date" id="appointment_date" name="appointment_date" required>
+                    <span class="error-msg">请选择预约日期</span>
+                </div>
+
+                <input type="hidden" name="doctor_id" value="{{ doctor.id }}">
+
+                <button type="submit" class="btn-submit">确认挂号</button>
+            </form>
+
+            <div id="result" style="margin-top:15px;text-align:center;font-weight:bold;"></div>
+        </div>
+    </div>
+
+    <script>
+        // 设置日期选择器的最小日期为今天
+        const today = new Date().toISOString().split('T')[0];
+        document.getElementById('appointment_date').setAttribute('min', today);
+
+        document.getElementById('registerForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+
+            // 清除之前的错误状态
+            document.querySelectorAll('.form-group').forEach(el => el.classList.remove('error'));
+
+            const formData = {
+                patient_name: document.getElementById('patient_name').value.trim(),
+                patient_phone: document.getElementById('patient_phone').value.trim(),
+                doctor_id: parseInt(document.querySelector('[name="doctor_id"]').value),
+                appointment_date: document.getElementById('appointment_date').value
+            };
+
+            // 前端验证
+            let hasError = false;
+            if (!formData.patient_name || formData.patient_name.length > 20) {
+                document.getElementById('patient_name').parentElement.classList.add('error');
+                hasError = true;
+            }
+            if (!formData.patient_phone || !/^\d{11}$/.test(formData.patient_phone)) {
+                document.getElementById('patient_phone').parentElement.classList.add('error');
+                hasError = true;
+            }
+            if (!formData.appointment_date) {
+                document.getElementById('appointment_date').parentElement.classList.add('error');
+                hasError = true;
+            }
+            if (hasError) return;
+
+            // 发送请求
+            try {
+                const response = await fetch('/api/appointments', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(formData)
+                });
+
+                const result = await response.json();
+                const resultDiv = document.getElementById('result');
+
+                if (response.ok) {
+                    resultDiv.style.color = '#2c7a7b';
+                    resultDiv.innerHTML = '预约成功！<br>预约编号：' + result.appointment_id +
+                                          '<br><a href="/my-appointments" style="color:#2c7a7b;">查看我的预约 &rarr;</a>';
+                    this.reset();
+                } else {
+                    resultDiv.style.color = '#e53e3e';
+                    resultDiv.textContent = '预约失败：' + (result.error || '未知错误');
+                }
+            } catch (err) {
+                const resultDiv = document.getElementById('result');
+                resultDiv.style.color = '#e53e3e';
+                resultDiv.textContent = '网络错误，请稍后重试';
+            }
+        });
+    </script>
+</body>
+</html>
